@@ -183,3 +183,64 @@
     height: 320px;
 }
 
+
+.preguntas-frecuentes .lista-preguntas {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.preguntas-frecuentes .pregunta {
+    border-color: var(--color-nav2) !important;
+    background-color: white;
+    transition: box-shadow 0.2s ease;
+}
+
+.preguntas-frecuentes .pregunta:hover {
+    box-shadow: 0 4px 12px rgba(13, 17, 23, 0.08);
+}
+
+.preguntas-frecuentes .boton-pregunta {
+    gap: 16px;
+    color: var(--color-textos);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.preguntas-frecuentes .boton-pregunta:hover,
+.preguntas-frecuentes .boton-pregunta[aria-expanded="true"] {
+    background-color: var(--color-nav1) !important;
+}
+
+.preguntas-frecuentes .boton-pregunta:focus-visible {
+    outline: 3px solid var(--color-nav);
+    outline-offset: -3px;
+}
+
+.preguntas-frecuentes .icono-pregunta {
+    flex-shrink: 0;
+    color: var(--color-nav);
+    font-size: 1.25rem;
+}
+
+.preguntas-frecuentes .respuesta {
+    line-height: 1.6;
+}
+
+@media (max-width: 576px) {
+    .preguntas-frecuentes .card {
+        padding: 20px !important;
+    }
+
+    .preguntas-frecuentes .boton-pregunta {
+        padding: 14px !important;
+    }
+
+    .preguntas-frecuentes .boton-pregunta span {
+        font-size: 0.95rem;
+    }
+
+    .preguntas-frecuentes .respuesta {
+        padding-right: 14px !important;
+        padding-left: 14px !important;
+    }
+}
