@@ -1,145 +1,312 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const contactForm = document.querySelector('form[action*="formsubmit.co"]');
+    const formulario = document.querySelector('#formularioContacto');
+    const botonesPreguntas = document.querySelectorAll('.boton-pregunta');
 
-    if (!contactForm) return;
+    if (formulario) {
+        iniciarFormulario(formulario);
+    }
 
-    contactForm.addEventListener('submit', async (e) => {
-    
-        e.preventDefault();
+    if (botonesPreguntas.length > 0) {
+        iniciarPreguntasFrecuentes(botonesPreguntas);
+    }
+});
 
-        const form = e.target;
-        const submitButton = form.querySelector('button[type="submit"]');
 
-        // Validaciones básicas de campos vacíos
-        const name = form.querySelector('#name').value.trim();
-        const email = form.querySelector('#email').value.trim();
-        const message = form.querySelector('#message').value.trim();
+/* Formulario */
 
-        if (!name || !email || !message) {
+function iniciarFormulario(formulario) {
+    const nombre = formulario.querySelector('#nombre');
+    const telefono = formulario.querySelector('#telefono');
+    const correo = formulario.querySelector('#correo');
+    const mensaje = formulario.querySelector('#mensaje');
+    const botonEnviar = formulario.querySelector('#botonEnviar');
+
+    const validaciones = {
+        nombre: () => validarNombre(nombre),
+        telefono: () => validarTelefono(telefono),
+        correo: () => validarCorreo(correo),
+        mensaje: () => validarMensaje(mensaje)
+    };
+
+    Object.entries(validaciones).forEach(([campo, validar]) => {
+        const input = formulario.querySelector(`#${campo}`);
+
+        input.addEventListener('blur', validar);
+
+        input.addEventListener('input', () => {
+            if (input.classList.contains('campo-invalido')) {
+                validar();
+            }
+        });
+    });
+
+    formulario.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const formularioValido = validarFormulario(validaciones);
+
+        if (!formularioValido) {
             Swal.fire({
                 icon: 'warning',
-                title: 'Campos incompletos',
-                text: 'Por favor, llena los campos requeridos (Nombre, Email y Mensaje).',
-                confirmButtonColor: '#212529'
+                title: 'Revisa el formulario',
+                text: 'Corrige los campos señalados antes de enviar el mensaje.',
+                confirmButtonColor: '#2563EB'
             });
+
             return;
         }
 
-        // confirmamos para enviar los datos
-        const confirmResult = await Swal.fire({
+        const confirmacion = await Swal.fire({
             title: '¿Confirmas el envío?',
             text: 'Tu mensaje será enviado al equipo de VidaFit.',
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Sí, enviar',
             cancelButtonText: 'Cancelar',
-            confirmButtonColor: '#212529',
-            cancelButtonColor: '#6c757d',
+            confirmButtonColor: '#2563EB',
+            cancelButtonColor: '#64748B',
             reverseButtons: true
         });
 
-        // Si el usuario cancela se detiene la función
-        if (!confirmResult.isConfirmed) return;
+        if (!confirmacion.isConfirmed) return;
 
-        // Boton cargando
-        submitButton.disabled = true;
-        submitButton.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Enviando...`;
+        cambiarEstadoBoton(botonEnviar, true);
 
         try {
-            const response = await fetch(form.action, {
+            const respuesta = await fetch(formulario.action, {
                 method: 'POST',
-                body: new FormData(form),
+                body: new FormData(formulario),
                 headers: {
-                    'Accept': 'application/json'
+                    Accept: 'application/json'
                 }
             });
 
-            if (response.ok) {
-                // Alerta de éxito
-                await Swal.fire({
-                    icon: 'success',
-                    title: '¡Mensaje enviado!',
-                    text: 'Gracias por contactarnos. Te responderemos muy pronto.',
-                    confirmButtonColor: '#212529'
-                });
-
-                // Limpiar formulario
-                form.reset();
-            } else {
-                throw new Error('Respuesta del servidor no fue OK');
+            if (!respuesta.ok) {
+                throw new Error('No fue posible enviar el formulario');
             }
+
+            await Swal.fire({
+                icon: 'success',
+                title: '¡Mensaje enviado!',
+                text: 'Gracias por contactarnos. Te responderemos muy pronto.',
+                confirmButtonColor: '#2563EB'
+            });
+
+            formulario.reset();
+            limpiarValidaciones(formulario);
         } catch (error) {
-            // Alerta de error si falla la conexión
             Swal.fire({
                 icon: 'error',
                 title: 'Error al enviar',
-                text: 'Ocurrió un problema al enviar tu mensaje. Inténtalo de nuevo más tarde.',
-                confirmButtonColor: '#212529'
+                text: 'Ocurrió un problema al enviar tu mensaje. Inténtalo nuevamente.',
+                confirmButtonColor: '#2563EB'
             });
         } finally {
-            // Restaurar el botón a su estado original
-            submitButton.disabled = false;
-            submitButton.innerHTML = 'Enviar Mensaje';
+            cambiarEstadoBoton(botonEnviar, false);
         }
     });
-});
-// Preguntas frecuentes
-document.addEventListener('DOMContentLoaded', () => {
-    const botonesPreguntas = document.querySelectorAll('.boton-pregunta');
+}
 
-    if (botonesPreguntas.length === 0) return;
 
-    function obtenerRespuesta(boton) {
-        const idRespuesta = boton.getAttribute('aria-controls');
+function validarNombre(campo) {
+    const nombre = campo.value.trim();
+    const formatoNombre = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s'-]+$/;
 
-        return document.getElementById(idRespuesta);
+    if (nombre === '') {
+        mostrarError(campo, 'Ingresa tu nombre.');
+        return false;
     }
 
-    function cambiarIcono(boton, estaAbierta) {
-        const icono = boton.querySelector('.icono-pregunta');
-
-        if (!icono) return;
-
-        icono.classList.toggle('bi-plus-lg', !estaAbierta);
-        icono.classList.toggle('bi-dash-lg', estaAbierta);
+    if (nombre.length < 3) {
+        mostrarError(campo, 'El nombre debe tener al menos 3 caracteres.');
+        return false;
     }
 
-    function cerrarPregunta(boton) {
-        const respuesta = obtenerRespuesta(boton);
-
-        if (!respuesta) return;
-
-        boton.setAttribute('aria-expanded', 'false');
-        respuesta.hidden = true;
-        cambiarIcono(boton, false);
+    if (!formatoNombre.test(nombre)) {
+        mostrarError(campo, 'El nombre solo debe contener letras.');
+        return false;
     }
 
-    function abrirPregunta(boton) {
-        const respuesta = obtenerRespuesta(boton);
+    limpiarError(campo);
+    return true;
+}
 
-        if (!respuesta) return;
 
-        boton.setAttribute('aria-expanded', 'true');
-        respuesta.hidden = false;
-        cambiarIcono(boton, true);
+function validarTelefono(campo) {
+    const telefono = campo.value.trim();
+
+    if (telefono === '') {
+        limpiarError(campo);
+        return true;
     }
 
-    function cambiarEstadoPregunta(botonSeleccionado) {
-        const estaAbierta =
-            botonSeleccionado.getAttribute('aria-expanded') === 'true';
+    const numeros = telefono.replace(/\D/g, '');
 
-        botonesPreguntas.forEach((boton) => {
-            cerrarPregunta(boton);
-        });
+    if (numeros.length < 7 || numeros.length > 15) {
+        mostrarError(campo, 'Ingresa un número de teléfono válido.');
+        return false;
+    }
 
-        if (!estaAbierta) {
-            abrirPregunta(botonSeleccionado);
+    limpiarError(campo);
+    return true;
+}
+
+
+function validarCorreo(campo) {
+    const correo = campo.value.trim();
+    const formatoCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (correo === '') {
+        mostrarError(campo, 'Ingresa tu correo electrónico.');
+        return false;
+    }
+
+    if (!formatoCorreo.test(correo)) {
+        mostrarError(campo, 'Ingresa un correo electrónico válido.');
+        return false;
+    }
+
+    limpiarError(campo);
+    return true;
+}
+
+
+function validarMensaje(campo) {
+    const mensaje = campo.value.trim();
+
+    if (mensaje === '') {
+        mostrarError(campo, 'Escribe un mensaje.');
+        return false;
+    }
+
+    if (mensaje.length < 10) {
+        mostrarError(
+            campo,
+            'El mensaje debe tener al menos 10 caracteres.'
+        );
+        return false;
+    }
+
+    limpiarError(campo);
+    return true;
+}
+
+
+function validarFormulario(validaciones) {
+    let formularioValido = true;
+
+    Object.values(validaciones).forEach((validar) => {
+        if (!validar()) {
+            formularioValido = false;
         }
-    }
+    });
 
-    botonesPreguntas.forEach((boton) => {
+    return formularioValido;
+}
+
+
+function mostrarError(campo, mensaje) {
+    const mensajeError = document.querySelector(`#error-${campo.id}`);
+
+    campo.classList.add('campo-invalido');
+    campo.setAttribute('aria-invalid', 'true');
+    mensajeError.textContent = mensaje;
+}
+
+
+function limpiarError(campo) {
+    const mensajeError = document.querySelector(`#error-${campo.id}`);
+
+    campo.classList.remove('campo-invalido');
+    campo.removeAttribute('aria-invalid');
+    mensajeError.textContent = '';
+}
+
+
+function limpiarValidaciones(formulario) {
+    formulario.querySelectorAll('.campo-invalido').forEach((campo) => {
+        limpiarError(campo);
+    });
+}
+
+
+function cambiarEstadoBoton(boton, enviando) {
+    boton.disabled = enviando;
+
+    boton.innerHTML = enviando
+        ? `
+            <span
+                class="spinner-border spinner-border-sm me-2"
+                role="status"
+                aria-hidden="true"
+            ></span>
+            Enviando...
+        `
+        : 'Enviar mensaje';
+}
+
+
+/* Preguntas frecuentes */
+
+function iniciarPreguntasFrecuentes(botones) {
+    botones.forEach((boton) => {
         boton.addEventListener('click', () => {
-            cambiarEstadoPregunta(boton);
+            cambiarEstadoPregunta(boton, botones);
         });
     });
-});
+}
+
+
+function obtenerRespuesta(boton) {
+    const idRespuesta = boton.getAttribute('aria-controls');
+
+    return document.getElementById(idRespuesta);
+}
+
+
+function cambiarIcono(boton, estaAbierta) {
+    const icono = boton.querySelector('.icono-pregunta');
+
+    if (!icono) return;
+
+    icono.classList.toggle('bi-plus-lg', !estaAbierta);
+    icono.classList.toggle('bi-dash-lg', estaAbierta);
+}
+
+
+function cerrarPregunta(boton) {
+    const respuesta = obtenerRespuesta(boton);
+
+    if (!respuesta) return;
+
+    boton.setAttribute('aria-expanded', 'false');
+    respuesta.hidden = true;
+
+    cambiarIcono(boton, false);
+}
+
+
+function abrirPregunta(boton) {
+    const respuesta = obtenerRespuesta(boton);
+
+    if (!respuesta) return;
+
+    boton.setAttribute('aria-expanded', 'true');
+    respuesta.hidden = false;
+
+    cambiarIcono(boton, true);
+}
+
+
+function cambiarEstadoPregunta(botonSeleccionado, botones) {
+    const estaAbierta =
+        botonSeleccionado.getAttribute('aria-expanded') === 'true';
+
+    botones.forEach((boton) => {
+        cerrarPregunta(boton);
+    });
+
+    if (!estaAbierta) {
+        abrirPregunta(botonSeleccionado);
+    }
+}
